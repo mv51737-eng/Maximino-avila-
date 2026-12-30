@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formación docente · Maximino Avila</title>
+<style>
+:root{--ac:#14594a;--ln:#d5dfda}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f4;color:#17302a;font:15px/1.5 system-ui,sans-serif}
+header{background:var(--ac);color:#fff;padding:24px 4vw}
+h1{margin:0;font:700 1.7rem Georgia,serif}
+nav,main{padding:14px 4vw}
+button,select{font:inherit;padding:8px 14px;border:1px solid var(--ln);border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ac);color:#fff}
+.caja{overflow-x:auto;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:18px}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--ln);text-align:left}
+.P{background:var(--ac);color:#fff}.Y{background:#bfe0d2}
+.barra{display:grid;grid-template-columns:minmax(120px,320px) 1fr 40px;gap:10px;align-items:center;margin:6px 0}
+.barra div{background:#e4ede9;border-radius:4px}.barra i{display:block;height:16px;background:var(--ac);border-radius:4px}
+label{display:block;margin:8px 0;font-weight:600}label select{display:block;width:100%;max-width:640px;font-weight:400}
+section{display:none}section.on{display:block}
+
+/* Ajustes para celular */
+html{-webkit-text-size-adjust:100%}
+.menu a{display:inline-flex;align-items:center;min-height:44px}
+button,input,select{min-height:44px;font-size:16px}
+.caja,.tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){
+body{font-size:16px}
+h1{font-size:1.4rem}h2{font-size:1.15rem}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav button:not([hidden]),#guardar,#borrar{flex:1;width:100%;margin-bottom:8px}
+.filtros{display:grid;grid-template-columns:1fr}
+input,select{width:100%;min-width:0}
+.caja table{min-width:640px}
+.barra{grid-template-columns:1fr 40px}
+.barra span{grid-column:1/-1}
+}
+</style></head><body>
+<header><h1>Primaria Maximino Avila</h1><div>Formación docente (datos ficticios)</div></header>
+<div class="menu" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 4vw;background:#fff;border-bottom:1px solid #d5dfda"><a href="index.html" style="color:#14594a;">Inicio</a><a href="alumnos.html" style="color:#14594a;">Alumnos</a><a href="estrategias.html" style="color:#14594a;">Estrategias</a><a href="evaluacion.html" style="color:#14594a;">Evaluación</a><a href="plan-estudios.html" style="color:#14594a;">Plan de estudios</a><a href="formacion.html" style="color:#14594a;font-weight:700">Formación docente</a></div>
+<main><div class="caja"><table><tr><th>ID</th><th>Curso</th><th>Propósito</th><th>Competencia</th><th>Asignatura</th><th>Horas</th><th>Modalidad</th><th>Producto final</th></tr><tr><td>CU01</td><td>Comprensión lectora en primaria</td><td>Diseñar secuencias de lectura y escritura</td><td>C01</td><td>A01</td><td>20</td><td>Híbrida</td><td>Secuencia didáctica</td></tr><tr><td>CU02</td><td>Pensamiento matemático y científico</td><td>Planear proyectos basados en problemas</td><td>C02</td><td>A02, A03</td><td>30</td><td>Presencial</td><td>Proyecto de aula</td></tr><tr><td>CU03</td><td>Convivencia, ética y bienestar</td><td>Aplicar estrategias de diálogo y regulación emocional</td><td>C03, C04</td><td>A04, A06</td><td>20</td><td>En línea</td><td>Plan de convivencia</td></tr><tr><td>CU04</td><td>Educación física cooperativa</td><td>Diseñar juegos inclusivos y de colaboración</td><td>C04</td><td>A05</td><td>20</td><td>Presencial</td><td>Fichero de juegos</td></tr></table></div></main></body></html>

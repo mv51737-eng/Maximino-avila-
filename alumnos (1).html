@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alumnos · Primaria Maximino Avila</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--tx:#17302a;--ac:#14594a;--ln:#d5dfda;--B:#f8d3cd;--M:#fbe9b5;--A:#cdead6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+header{background:var(--ac);color:#fff;padding:24px 4vw}
+h1{margin:0;font:700 1.7rem Georgia,serif}
+main{padding:20px 4vw}
+.filtros{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+label{display:flex;flex-direction:column;font-weight:600}
+input,select{font:inherit;padding:8px 10px;border:1px solid var(--ln);border-radius:6px;min-width:200px;background:#fff}
+.tabla{overflow-x:auto;background:var(--card);border:1px solid var(--ln);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--ln)}
+th{background:#e4ede9}
+.B,.M,.A{display:inline-block;padding:1px 10px;border-radius:12px}
+.B{background:var(--B)}.M{background:var(--M)}.A{background:var(--A)}
+
+/* Ajustes para celular */
+html{-webkit-text-size-adjust:100%}
+.menu a{display:inline-flex;align-items:center;min-height:44px}
+button,input,select{min-height:44px;font-size:16px}
+.caja,.tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){
+body{font-size:16px}
+h1{font-size:1.4rem}h2{font-size:1.15rem}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav button:not([hidden]),#guardar,#borrar{flex:1;width:100%;margin-bottom:8px}
+.filtros{display:grid;grid-template-columns:1fr}
+input,select{width:100%;min-width:0}
+.caja table{min-width:640px}
+.barra{grid-template-columns:1fr 40px}
+.barra span{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Primaria Maximino Avila</h1>
+<div>Seguimiento de alumnos (datos ficticios, desde Google Sheets)</div>
+</header>
+<div class="menu" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 4vw;background:#fff;border-bottom:1px solid #d5dfda"><a href="index.html" style="color:#14594a;">Inicio</a><a href="alumnos.html" style="color:#14594a;font-weight:700">Alumnos</a><a href="estrategias.html" style="color:#14594a;">Estrategias</a><a href="evaluacion.html" style="color:#14594a;">Evaluación</a><a href="plan-estudios.html" style="color:#14594a;">Plan de estudios</a><a href="formacion.html" style="color:#14594a;">Formación docente</a></div>
+<p class="menu" style="margin:0;padding:10px 4vw;background:#fff;border-bottom:1px solid #d5dfda;display:flex;flex-wrap:wrap;gap:18px"><a href="index.html" style="color:#14594a;">Inicio</a><a href="alumnos.html" style="color:#14594a;font-weight:700">Alumnos</a><a href="estrategias.html" style="color:#14594a;">Estrategias</a><a href="evaluacion.html" style="color:#14594a;">Evaluación</a><a href="plan-estudios.html" style="color:#14594a;">Plan de estudios</a><a href="formacion.html" style="color:#14594a;">Formación docente</a></p>
+<main>
+<div class="tabla" style="padding:12px;margin-bottom:16px">
+<h2 id="titulo">Agregar alumno</h2>
+<div class="filtros">
+<label>ID<input id="fid" placeholder="AL041"></label>
+<label>Grupo<input id="fgr" placeholder="1A"></label>
+<label>C01<select class="niv"></select></label><label>C02<select class="niv"></select></label>
+<label>C03<select class="niv"></select></label><label>C04<select class="niv"></select></label>
+<label>Adaptación (vacía = automática)<input id="fad"></label>
+<label>Clave para guardar<input id="clave" type="password" autocomplete="off"></label>
+</div>
+<button id="guardar">Guardar en la hoja</button> <button id="nuevo">Limpiar formulario</button>
+<p id="aviso" aria-live="polite"></p>
+</div>
+<div class="filtros">
+<label>Buscar<input id="q" type="search" placeholder="Ej. AL017 o tutoría"></label>
+<label>Grupo<select id="g"><option value="">Todos</option></select></label>
+<label>Necesidad de atención<select id="n"><option value="">Todas</option><option>Prioritaria</option><option>Moderada</option><option>Regular</option></select></label>
+</div>
+<p id="cuenta" aria-live="polite"></p>
+<div class="tabla"><table>
+<thead><tr><th>ID</th><th>Grupo</th><th>Grado</th><th>C01</th><th>C02</th><th>C03</th><th>C04</th><th>Necesidad</th><th>Adaptación curricular</th><th>Acción</th></tr></thead>
+<tbody id="filas"></tbody>
+</table></div>
+<p>C01: comunicación. C02: problemas y ciencia. C03: ética y entorno. C04: autocuidado y colaboración.</p>
+</main>
+<script>
+// URL de tu aplicación web de Apps Script
+const URL_API = "https://script.google.com/macros/s/AKfycbwHwWOvJiS94kB1evmHp-ZH8y4e_bhrVetDVSjXwb00s0AIfv_AccFuFtL3yxglAX8/exec";
+
+const $ = id => document.getElementById(id);
+const niveles = [...document.querySelectorAll(".niv")];
+let alumnos = [];
+
+niveles.forEach(s => ["Alto","Medio","Bajo"].forEach(v => s.add(new Option(v, v))));
+const limpiar = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const seguro = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// LEER la pestaña ALUMNOS
+async function leer() {
+  const r = await fetch(URL_API, {cache: "no-store"});
+  const datos = await r.json();
+  if (!datos.ALUMNOS) throw new Error("No encontré la pestaña ALUMNOS");
+  // "fila" es el número de fila en la hoja (la 1 son los títulos)
+  alumnos = datos.ALUMNOS.map((f, i) => ({fila: i + 1, v: f})).slice(1).filter(a => a.v[0]);
+  const elegido = $("g").value;
+  $("g").length = 1;
+  [...new Set(alumnos.map(a => a.v[1]))].sort().forEach(x => $("g").add(new Option(x, x)));
+  $("g").value = elegido;
+  mostrar();
+}
+
+function mostrar() {
+  const q = limpiar($("q").value.trim());
+  const lista = alumnos.filter(a =>
+    (!$("g").value || a.v[1] === $("g").value) &&
+    (!$("n").value || a.v[7] === $("n").value) &&
+    limpiar(a.v.join(" ")).includes(q));
+  $("cuenta").textContent = `Mostrando ${lista.length} de ${alumnos.length} alumnos`;
+  $("filas").innerHTML = lista.map(a => "<tr>" + a.v.slice(0, 9).map((x, i) =>
+      i > 2 && i < 7 ? `<td><span class="${seguro(x[0] || "")}">${seguro(x)}</span></td>` : `<td>${seguro(x)}</td>`
+    ).join("") + `<td><button data-id="${seguro(a.v[0])}">Editar</button></td></tr>`).join("")
+    || '<tr><td colspan="10">No hay coincidencias.</td></tr>';
+}
+
+function formulario(a) {
+  $("titulo").textContent = a ? "Editar " + a.v[0] : "Agregar alumno";
+  $("fid").value = a ? a.v[0] : "";
+  $("fid").readOnly = !!a;
+  $("fgr").value = a ? a.v[1] : "";
+  niveles.forEach((s, i) => s.value = a ? a.v[3 + i] : "Medio");
+  $("fad").value = a ? a.v[8] : "";
+}
+
+// GUARDAR: agrega o edita una fila
+async function guardar() {
+  const id = $("fid").value.trim().toUpperCase();
+  const grupo = $("fgr").value.trim().toUpperCase();
+  const editando = $("fid").readOnly;
+  if (!id || !/^[1-6][A-Z]$/.test(grupo) || !$("clave").value) {
+    $("aviso").textContent = "Escribe ID, grupo (por ejemplo 3A) y la clave.";
+    return;
+  }
+  const niv = niveles.map(s => s.value);
+  const bajos = niv.map((v, i) => v === "Bajo" ? "C0" + (i + 1) : null).filter(Boolean);
+  const necesidad = bajos.length >= 2 ? "Prioritaria" : bajos.length ? "Moderada" : "Regular";
+  const automatica =
+    bajos.length >= 2 ? `Apoyo en grupo pequeño, instrucciones por pasos y material visual (${bajos.join(", ")})` :
+    bajos.length ? `Tutoría entre pares y tiempo adicional (${bajos[0]})` :
+    niv.includes("Alto") ? "Sin adaptación; retos de ampliación" : "Sin adaptación";
+  const valores = [id, grupo, Number(grupo[0]), ...niv, necesidad, $("fad").value.trim() || automatica];
+
+  $("guardar").disabled = true;
+  $("aviso").textContent = "Guardando…";
+  try {
+    await leer(); // datos frescos, por si la hoja cambió
+    const actual = alumnos.find(a => a.v[0] === id);
+    if (editando && !actual) throw new Error("Ese ID ya no está en la hoja");
+    if (!editando && actual) throw new Error("Ese ID ya existe");
+    const pedido = {clave: $("clave").value, pestana: "ALUMNOS"};
+    if (editando) {
+      pedido.accion = "editar";
+      pedido.fila = actual.fila;
+      pedido.cambios = Object.fromEntries(valores.map((v, i) => [i + 1, v]));
+    } else {
+      pedido.accion = "agregar";
+      pedido.valores = valores;
+    }
+    // "text/plain" evita la consulta previa (CORS) que Apps Script no responde
+    const r = await fetch(URL_API, {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(pedido)
+    });
+    const respuesta = await r.json();
+    if (!respuesta.ok) throw new Error(respuesta.error);
+    formulario(null);
+    await leer();
+    $("aviso").textContent = `Guardado: ${id}.`;
+  } catch (e) {
+    $("aviso").textContent = "No se pudo confirmar el guardado: " + e.message + ". Revisa la hoja antes de repetir.";
+  }
+  $("guardar").disabled = false;
+}
+
+["q","g","n"].forEach(id => $(id).addEventListener("input", mostrar));
+niveles.forEach(s => s.addEventListener("change", () => $("fad").value = ""));
+$("filas").addEventListener("click", e => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  formulario(alumnos.find(a => a.v[0] === id));
+  $("titulo").scrollIntoView();
+});
+$("guardar").onclick = guardar;
+$("nuevo").onclick = () => formulario(null);
+formulario(null);
+$("cuenta").textContent = "Cargando datos…";
+leer().catch(e => $("cuenta").textContent = "No pude leer la hoja: " + e.message);
+</script>
+</body>
+</html>

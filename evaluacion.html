@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluación · Primaria Maximino Avila</title>
+<style>
+:root{--ac:#14594a;--ln:#d5dfda}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f4;color:#17302a;font:15px/1.5 system-ui,sans-serif}
+header{background:var(--ac);color:#fff;padding:24px 4vw}
+h1{margin:0;font:700 1.7rem Georgia,serif}
+nav,main{padding:14px 4vw}
+button,select{font:inherit;padding:8px 14px;border:1px solid var(--ln);border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--ac);color:#fff}
+.caja{overflow-x:auto;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:18px}
+table{border-collapse:collapse;width:100%}th,td{padding:7px 10px;border-bottom:1px solid var(--ln);text-align:left}
+.P{background:var(--ac);color:#fff}.Y{background:#bfe0d2}
+.barra{display:grid;grid-template-columns:minmax(120px,320px) 1fr 40px;gap:10px;align-items:center;margin:6px 0}
+.barra div{background:#e4ede9;border-radius:4px}.barra i{display:block;height:16px;background:var(--ac);border-radius:4px}
+label{display:block;margin:8px 0;font-weight:600}label select{display:block;width:100%;max-width:640px;font-weight:400}
+section{display:none}section.on{display:block}
+
+/* Ajustes para celular */
+html{-webkit-text-size-adjust:100%}
+.menu a{display:inline-flex;align-items:center;min-height:44px}
+button,input,select{min-height:44px;font-size:16px}
+.caja,.tabla{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:640px){
+body{font-size:16px}
+h1{font-size:1.4rem}h2{font-size:1.15rem}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav button:not([hidden]),#guardar,#borrar{flex:1;width:100%;margin-bottom:8px}
+.filtros{display:grid;grid-template-columns:1fr}
+input,select{width:100%;min-width:0}
+.caja table{min-width:640px}
+.barra{grid-template-columns:1fr 40px}
+.barra span{grid-column:1/-1}
+}
+</style></head><body>
+<header><h1>Primaria Maximino Avila</h1><div>Evaluación (datos ficticios)</div></header>
+<div class="menu" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 4vw;background:#fff;border-bottom:1px solid #d5dfda"><a href="index.html" style="color:#14594a;">Inicio</a><a href="alumnos.html" style="color:#14594a;">Alumnos</a><a href="estrategias.html" style="color:#14594a;">Estrategias</a><a href="evaluacion.html" style="color:#14594a;font-weight:700">Evaluación</a><a href="plan-estudios.html" style="color:#14594a;">Plan de estudios</a><a href="formacion.html" style="color:#14594a;">Formación docente</a></div>
+<nav></nav>
+<main>
+<section id="Tablero" class="on">
+<p><label>Grupo<select id="g"><option value="">Todos</option></select></label></p>
+<p id="resumen"></p>
+<h2>Promedio por indicador (1 a 4)</h2><div class="caja" id="bi"></div>
+<h2>Promedio por competencia</h2><div class="caja" id="bc"></div>
+<h2>Resultados</h2><div class="caja"><table id="res"></table></div>
+</section>
+<section id="Capturar">
+<div class="caja"><label>Alumno<select id="al"></select></label><div id="campos"></div>
+<button id="guardar">Guardar evaluación</button> <button id="borrar">Restaurar datos originales</button>
+<p id="aviso" aria-live="polite"></p></div>
+</section>
+<section id="Plan de estudios">
+<h2>Matriz competencia × asignatura</h2><p>Verde oscuro: principal. Verde claro: apoyo.</p>
+<div class="caja"><table id="mat"></table></div><div class="caja" id="comps"></div>
+</section>
+<section id="Estrategias">
+<p><label>Competencia<select id="fc"><option value="">Todas</option></select></label></p>
+<div class="caja"><table id="est"></table></div>
+</section>
+</main>
+<script>
+const C={C01:"Comprensión y expresión oral y escrita",C02:"Resolución de problemas y pensamiento científico",C03:"Participación ética y cuidado del entorno",C04:"Autocuidado, convivencia y colaboración"};
+const A={A01:"Español",A02:"Matemáticas",A03:"Ciencias Naturales",A04:"Formación Cívica y Ética",A05:"Educación Física",A06:"Educación Socioemocional"};
+// Matriz: P = principal, Y = apoyo, - = sin relación (orden C01 a C04)
+const M={A01:"PYY-",A02:"-P--",A03:"YPY-",A04:"Y-PY",A05:"---P",A06:"Y-YP"};
+// Indicadores: competencia|asignatura|nombre|nivel 1|nivel 2|nivel 3|nivel 4
+const I=`C01|A01|Identifica las ideas principales de un texto|Menciona datos sueltos del texto|Reconoce el tema cuando se le hacen preguntas|Dice las ideas principales con sus palabras|Relaciona las ideas con otros textos o experiencias
+C01|A01|Expresa ideas con claridad, al hablar y escribir|Responde con palabras aisladas|Forma oraciones con ayuda de un ejemplo|Explica ideas en orden, al hablar y escribir|Argumenta y adapta su mensaje a quien lo recibe
+C02|A02|Resuelve problemas con operaciones básicas|Cuenta objetos sin elegir una operación|Elige la operación con material o ayuda|Resuelve el problema y explica el resultado|Propone otra estrategia o inventa un problema
+C02|A03|Registra observaciones y explica resultados|Observa sin anotar|Anota datos con un formato guiado|Registra cambios y explica lo observado|Formula una pregunta y propone cómo comprobarla
+C03|A04|Participa en la toma de acuerdos|Escucha sin opinar|Opina cuando se le invita|Propone ideas y respeta los acuerdos|Ayuda a que el grupo llegue a un acuerdo
+C03|A04|Realiza acciones de cuidado del entorno|Requiere que le indiquen qué cuidar|Realiza la acción con recordatorios|Cuida el entorno por iniciativa propia|Propone mejoras e invita a otros
+C04|A06|Reconoce y regula sus emociones|Reacciona sin nombrar lo que siente|Nombra su emoción con ayuda|Nombra su emoción y usa una forma de calmarse|Además apoya con respeto a un compañero
+C04|A05|Colabora con respeto en actividades de equipo|Participa poco o interrumpe la actividad|Colabora cuando se le recuerda su función|Cumple su función y respeta turnos|Organiza e incluye a los demás`.split("\n").map(l=>l.split("|"));
+// Resultados: IN01 a IN08 de AL001 a AL040, en orden
+const base=("43334423 34234443 22222233 22233423 23443233 33433333 32334434 22323223 23433234 43443311 12333244 32333322 23443332 33232344 32122234 33342223 43221122 11332234 33112334 33212323 "+
+"33221143 32323432 23332223 33334333 33223234 11233344 34334412 33433343 22223323 44232233 33333334 33341234 33212232 23323422 22223323 22123334 33223443 43333323 33232322 23432333").split(" ");
+const E=`Círculo de lectura,Diario del aula,Noticiero escolar,Cuentacuentos en familia,Mapa de la historia,Buzón de cartas,Teatro de títeres,Palabras en contexto|Tiendita escolar,Medimos la escuela,Germinadores,Reto de la semana,Encuesta del grupo,Fracciones con comida de papel,Estación del clima,Ferias de ciencia|Asamblea de aula,Huerto escolar,Patrulla de reciclaje,Mapa de mi comunidad,Entrevista a mayores,Dilemas cotidianos,Carteles de derechos|Semáforo de emociones,Juegos cooperativos,Plato saludable,Padrinos de lectura,Caja de soluciones,Pausas activas,Roles de equipo`.split("|").map(x=>x.split(","));
+const prop=`Comprender y comentar textos;Expresar ideas por escrito;Comunicar información oralmente;Fortalecer la narración oral;Identificar la secuencia de un relato;Escribir con destinatario y propósito;Practicar diálogo y entonación;Ampliar el vocabulario;Resolver problemas con operaciones básicas;Usar unidades de medida;Observar y registrar cambios;Explicar estrategias de solución;Organizar e interpretar datos;Representar partes de un todo;Registrar y comparar fenómenos;Comunicar hallazgos;Tomar acuerdos democráticos;Cuidar el ambiente;Reducir y separar residuos;Reconocer lugares y problemas locales;Valorar la memoria local;Argumentar decisiones éticas;Reconocer derechos de la niñez;Identificar y regular emociones;Colaborar para lograr metas;Elegir alimentos nutritivos;Apoyar a compañeros;Resolver conflictos pacíficamente;Favorecer bienestar y atención;Asumir responsabilidades`.split(";");
+
+const $=id=>document.getElementById(id);
+const id=i=>"AL"+String(i+1).padStart(3,"0");
+const grupo=i=>[7,14,21,28,34,40].findIndex(fin=>i<fin)+1+"A";
+let notas=[...base];
+try{const g=JSON.parse(localStorage.getItem("notas_mavila"));if(g&&g.length===40)notas=g}catch(e){}
+const prom=v=>v.reduce((a,b)=>a+b,0)/v.length;
+const barra=(t,v)=>`<div class="barra"><span>${t}</span><div><i style="width:${v/4*100}%"></i></div><b>${v.toFixed(1)}</b></div>`;
+
+function tablero(){
+  const sel=notas.map((n,i)=>({i,v:[...n].map(Number)})).filter(a=>!$("g").value||grupo(a.i)===$("g").value);
+  const col=k=>prom(sel.map(a=>a.v[k]));
+  $("resumen").textContent=`${sel.length} alumnos. Promedio general: ${prom(sel.map(a=>prom(a.v))).toFixed(2)}`;
+  $("bi").innerHTML=I.map((x,k)=>barra(`IN0${k+1}. ${x[2]}`,col(k))).join("");
+  $("bc").innerHTML=Object.keys(C).map(c=>barra(`${c}. ${C[c]}`,prom(I.map((x,k)=>x[0]===c?col(k):null).filter(v=>v!==null)))).join("");
+  $("res").innerHTML="<tr><th>Alumno</th><th>Grupo</th>"+I.map((x,k)=>`<th>IN0${k+1}</th>`).join("")+"<th>Promedio</th></tr>"+
+    sel.map(a=>`<tr><td>${id(a.i)}</td><td>${grupo(a.i)}</td>${a.v.map(v=>`<td>${v}</td>`).join("")}<td>${prom(a.v).toFixed(1)}</td></tr>`).join("");
+}
+function cargar(){
+  I.forEach((x,k)=>$("n"+k).value=notas[$("al").value][k]);
+  $("aviso").textContent="";
+}
+function guardar(mensaje){
+  try{localStorage.setItem("notas_mavila",JSON.stringify(notas))}catch(e){mensaje+=" Este navegador no permite conservarlo al cerrar."}
+  tablero();$("aviso").textContent=mensaje;
+}
+["1A","2A","3A","4A","5A","6A"].forEach(x=>$("g").add(new Option(x,x)));
+notas.forEach((n,i)=>$("al").add(new Option(`${id(i)} (${grupo(i)})`,i)));
+$("campos").innerHTML=I.map((x,k)=>`<label>IN0${k+1}. ${x[2]}<select id="n${k}">${x.slice(3).map((t,j)=>`<option value="${j+1}">${j+1}. ${t}</option>`).join("")}</select></label>`).join("");
+$("guardar").onclick=()=>{notas[$("al").value]=I.map((x,k)=>$("n"+k).value).join("");guardar("Evaluación guardada.")};
+$("borrar").onclick=()=>{notas=[...base];cargar();guardar("Datos originales restaurados.")};
+$("al").onchange=cargar;$("g").onchange=tablero;
+
+$("mat").innerHTML="<tr><th>Asignatura</th>"+Object.keys(C).map(c=>`<th title="${C[c]}">${c}</th>`).join("")+"</tr>"+
+  Object.keys(A).map(a=>`<tr><td>${a}. ${A[a]}</td>${[...M[a]].map(v=>`<td class="${v}">${v==="P"?"Principal":v==="Y"?"Apoyo":""}</td>`).join("")}</tr>`).join("")+
+  "<tr><th>Total</th>"+[0,1,2,3].map(j=>`<th>${Object.values(M).filter(f=>f[j]!=="-").length}</th>`).join("")+"</tr>";
+$("comps").innerHTML=Object.keys(C).map(c=>`<p><b>${c}</b> ${C[c]}</p>`).join("");
+
+// Cada estrategia: número, nombre, propósito, competencia y asignatura
+const otra={11:"A03",15:"A03",16:"A03",25:"A05",29:"A05"}, comun=["A01","A02","A04","A06"];
+let num=0;
+const est=E.flatMap((lista,c)=>lista.map(nombre=>{num++;return{id:"ES"+String(num).padStart(2,"0"),nombre,p:prop[num-1],c:"C0"+(c+1),a:otra[num]||comun[c]}}));
+function estrategias(){
+  $("est").innerHTML="<tr><th>ID</th><th>Estrategia</th><th>Propósito</th><th>Competencia</th><th>Asignatura</th></tr>"+
+    est.filter(e=>!$("fc").value||e.c===$("fc").value).map(e=>`<tr><td>${e.id}</td><td>${e.nombre}</td><td>${e.p}</td><td>${e.c}</td><td>${A[e.a]}</td></tr>`).join("");
+}
+Object.keys(C).forEach(c=>$("fc").add(new Option(`${c}. ${C[c]}`,c)));
+$("fc").onchange=estrategias;
+
+["Tablero","Capturar","Plan de estudios","Estrategias"].forEach((t,i)=>{
+  const b=document.createElement("button");b.textContent=t;b.setAttribute("aria-pressed",i===0);
+  b.onclick=()=>{document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id===t));
+    document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+  document.querySelector("nav").append(b," ");
+});
+tablero();cargar();estrategias();
+const ver=['Tablero', 'Capturar'];const bs=[...document.querySelectorAll("nav button")];bs.forEach(b=>b.hidden=ver.length<2||!ver.includes(b.textContent));bs.find(b=>b.textContent===ver[0]).click();
+</script></body></html>
